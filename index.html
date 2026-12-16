@@ -1,0 +1,2193 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Desafio das Águas: Regata Amazônica</title>
+    <!-- Fontes retrô em pixel art -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-forest: #0a1f16;
+        --wood-dark: #4a2e16;
+        --wood-mid: #7c4d25;
+        --wood-light: #b87a41;
+        --parchment: #f3dfb5;
+        --parchment-shadow: #d4b87e;
+        --gold: #ffd447;
+        --danger: #e74c3c;
+        --success: #2ecc71;
+        --water-accent: #38b6ff;
+      }
+
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+
+      body {
+        margin: 0;
+        padding: 12px;
+        min-height: 100vh;
+        background:
+          radial-gradient(
+            circle at 20% 20%,
+            rgba(28, 79, 51, 0.45),
+            transparent 50%
+          ),
+          radial-gradient(
+            circle at 80% 80%,
+            rgba(16, 56, 44, 0.55),
+            transparent 50%
+          ),
+          var(--bg-forest);
+        font-family: "VT323", monospace;
+        color: var(--wood-dark);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow-x: hidden;
+      }
+
+      .game-wrapper {
+        width: 100%;
+        max-width: 560px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: relative;
+      }
+
+      /* HUD SUPERIOR - Estilo madeira/pergaminho retrô */
+      .hud {
+        display: grid;
+        grid-template-columns: 1.8fr 1fr 0.9fr 1fr auto;
+        gap: 6px;
+        align-items: stretch;
+      }
+
+      .hud-card {
+        background: linear-gradient(
+          180deg,
+          var(--parchment) 0%,
+          var(--parchment-shadow) 100%
+        );
+        border: 3px solid var(--wood-dark);
+        box-shadow:
+          inset 0 0 0 2px var(--wood-light),
+          0 4px 0 #29180a;
+        border-radius: 6px;
+        padding: 5px 7px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+      }
+
+      .hud-label {
+        font-family: "Press Start 2P", monospace;
+        font-size: 7px;
+        color: var(--wood-dark);
+        letter-spacing: 0.4px;
+        margin-bottom: 3px;
+        line-height: 1.2;
+      }
+
+      .hud-value {
+        font-family: "Press Start 2P", monospace;
+        font-size: 11px;
+        color: #2b1708;
+        line-height: 1.2;
+      }
+
+      .dist-bar-bg {
+        width: 100%;
+        height: 10px;
+        background: #6a492a;
+        border: 2px solid var(--wood-dark);
+        border-radius: 3px;
+        margin-top: 3px;
+        overflow: hidden;
+      }
+
+      .dist-bar-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #f39c12, #ffd447);
+        transition: width 0.15s linear;
+      }
+
+      .lives-row {
+        display: flex;
+        gap: 3px;
+        align-items: center;
+        justify-content: center;
+        min-height: 18px;
+      }
+
+      .life-icon {
+        width: 18px;
+        height: 18px;
+        image-rendering: pixelated;
+      }
+
+      .sound-btn {
+        background: linear-gradient(180deg, var(--wood-light), var(--wood-mid));
+        border: 3px solid var(--wood-dark);
+        box-shadow: 0 4px 0 #29180a;
+        border-radius: 6px;
+        color: #fff3d6;
+        font-size: 18px;
+        padding: 0 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.08s;
+      }
+
+      .sound-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 #29180a;
+      }
+
+      /* Faixa de etapa */
+      .stage-banner-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .stage-badge {
+        font-family: "Press Start 2P", monospace;
+        font-size: 8px;
+        background: var(--parchment);
+        border: 2px solid var(--wood-dark);
+        box-shadow: 0 2px 0 #29180a;
+        padding: 4px 8px;
+        border-radius: 4px;
+        color: var(--wood-dark);
+      }
+
+      .boost-badge {
+        font-family: "Press Start 2P", monospace;
+        font-size: 8px;
+        background: #ffd447;
+        border: 2px solid #7c4d25;
+        color: #3d2208;
+        padding: 4px 8px;
+        border-radius: 4px;
+        display: none;
+        animation: pulse 0.5s infinite alternate;
+      }
+
+      @keyframes pulse {
+        from {
+          transform: scale(1);
+        }
+        to {
+          transform: scale(1.06);
+        }
+      }
+
+      /* Container do Canvas */
+      .canvas-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        max-height: 70vh;
+        margin: 0 auto;
+        border: 4px solid var(--wood-dark);
+        border-radius: 8px;
+        box-shadow:
+          0 0 0 3px var(--wood-light),
+          0 10px 28px rgba(0, 0, 0, 0.7);
+        overflow: hidden;
+        background: #1b6588;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      /* Overlays (Início, Quiz, Vitória, Game Over) */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(8, 24, 18, 0.84);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 10;
+      }
+
+      .overlay.hidden {
+        display: none;
+      }
+
+      .panel {
+        width: 100%;
+        max-width: 410px;
+        background: linear-gradient(180deg, var(--parchment) 0%, #e7cfa0 100%);
+        border: 4px solid var(--wood-dark);
+        box-shadow:
+          inset 0 0 0 3px var(--wood-light),
+          0 8px 0 #241408;
+        border-radius: 10px;
+        padding: 18px 16px;
+        text-align: center;
+        max-height: 92%;
+        overflow-y: auto;
+      }
+
+      .panel h1 {
+        font-family: "Press Start 2P", monospace;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #1f4f2c;
+        text-shadow: 2px 2px 0 #ffd447;
+        margin: 0 0 10px 0;
+      }
+
+      .panel h2 {
+        font-family: "Press Start 2P", monospace;
+        font-size: 12px;
+        line-height: 1.4;
+        margin: 0 0 10px 0;
+        color: var(--wood-dark);
+      }
+
+      .panel p {
+        font-size: 20px;
+        line-height: 1.25;
+        margin: 6px 0 10px 0;
+        color: #2f1d0e;
+      }
+
+      .controls-box {
+        background: rgba(124, 77, 37, 0.14);
+        border: 2px dashed var(--wood-mid);
+        border-radius: 6px;
+        padding: 8px 10px;
+        margin: 10px 0 14px 0;
+        font-size: 18px;
+        text-align: left;
+      }
+
+      .controls-box strong {
+        color: #1b5c34;
+      }
+
+      .ods-tags {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+
+      .ods-tag {
+        font-family: "Press Start 2P", monospace;
+        font-size: 7px;
+        padding: 4px 6px;
+        border-radius: 4px;
+        color: #fff;
+        border: 2px solid #29180a;
+      }
+
+      .ods-3 {
+        background: #4c9f38;
+      }
+      .ods-6 {
+        background: #26bde2;
+        color: #0b2c38;
+      }
+      .ods-14 {
+        background: #0a97d9;
+      }
+
+      .btn-primary {
+        font-family: "Press Start 2P", monospace;
+        font-size: 11px;
+        padding: 12px 18px;
+        background: linear-gradient(180deg, #32b855 0%, #1d7f37 100%);
+        color: #fffbe6;
+        border: 3px solid #0e3f1b;
+        box-shadow: 0 5px 0 #0e3f1b;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: transform 0.08s;
+        margin-top: 6px;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.08);
+      }
+
+      .btn-primary:active {
+        transform: translateY(3px);
+        box-shadow: 0 2px 0 #0e3f1b;
+      }
+
+      /* Botões do Quiz */
+      .quiz-options {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .quiz-btn {
+        font-family: "VT323", monospace;
+        font-size: 20px;
+        line-height: 1.15;
+        text-align: left;
+        padding: 9px 12px;
+        background: #fff7e4;
+        color: #2b1708;
+        border: 3px solid var(--wood-mid);
+        border-radius: 6px;
+        box-shadow: 0 3px 0 var(--wood-dark);
+        cursor: pointer;
+        transition:
+          background 0.12s,
+          transform 0.08s;
+      }
+
+      .quiz-btn:hover:not(:disabled) {
+        background: #ffe9a8;
+      }
+
+      .quiz-btn.correct {
+        background: #2ecc71;
+        color: #fff;
+        border-color: #145a32;
+      }
+
+      .quiz-btn.wrong {
+        background: #e74c3c;
+        color: #fff;
+        border-color: #78281f;
+      }
+
+      .quiz-feedback {
+        margin-top: 10px;
+        padding: 8px;
+        border-radius: 6px;
+        font-size: 18px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 2px solid var(--wood-mid);
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 12px 0;
+      }
+
+      .stat-item {
+        background: rgba(255, 255, 255, 0.55);
+        border: 2px solid var(--wood-mid);
+        border-radius: 6px;
+        padding: 6px;
+      }
+
+      .stat-item .k {
+        font-family: "Press Start 2P", monospace;
+        font-size: 7px;
+        color: var(--wood-mid);
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .stat-item .v {
+        font-family: "Press Start 2P", monospace;
+        font-size: 11px;
+        color: #2b1708;
+      }
+
+      /* Controles Touch Virtuais */
+      .touch-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2px 4px 0;
+        gap: 10px;
+      }
+
+      .touch-group {
+        display: flex;
+        gap: 6px;
+      }
+
+      .touch-btn {
+        width: 48px;
+        height: 44px;
+        background: linear-gradient(180deg, var(--wood-light), var(--wood-mid));
+        border: 3px solid var(--wood-dark);
+        box-shadow: 0 3px 0 #241408;
+        border-radius: 8px;
+        color: #fff3d6;
+        font-family: "Press Start 2P", monospace;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .touch-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #241408;
+        background: #d89b5a;
+      }
+
+      @media (max-width: 480px) {
+        .hud {
+          grid-template-columns: 1.5fr 1fr 0.8fr 0.9fr auto;
+          gap: 4px;
+        }
+        .hud-label {
+          font-size: 6px;
+        }
+        .hud-value {
+          font-size: 9px;
+        }
+        .life-icon {
+          width: 15px;
+          height: 15px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="game-wrapper">
+      <!-- HUD SUPERIOR -->
+      <div class="hud">
+        <div class="hud-card">
+          <div class="hud-label">
+            DISTÂNCIA: <span id="hudDistText">0m / 1000m</span>
+          </div>
+          <div class="dist-bar-bg">
+            <div class="dist-bar-fill" id="hudDistBar"></div>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="hud-label">VIDAS</div>
+          <div class="lives-row" id="hudLives"></div>
+        </div>
+
+        <div class="hud-card">
+          <div class="hud-label">PONTOS</div>
+          <div class="hud-value" id="hudScore">0</div>
+        </div>
+
+        <div class="hud-card">
+          <div class="hud-label">VELOCIDADE</div>
+          <div class="hud-value" id="hudSpeed">12 km/h</div>
+        </div>
+
+        <button
+          class="sound-btn"
+          id="soundToggle"
+          title="Ligar/Desligar Som"
+          aria-label="Som"
+        >
+          🔊
+        </button>
+      </div>
+
+      <div class="stage-banner-row">
+        <div class="stage-badge" id="stageBadge">ETAPA 1: IGARAPÉ DA MATA</div>
+        <div class="boost-badge" id="boostBadge">⚡ TURBO!</div>
+      </div>
+
+      <!-- ÁREA DO JOGO -->
+      <div class="canvas-container" id="canvasContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- TELA INICIAL -->
+        <div class="overlay" id="startOverlay">
+          <div class="panel">
+            <h1>DESAFIO DAS ÁGUAS:<br />REGATA AMAZÔNICA</h1>
+            <div class="ods-tags">
+              <span class="ods-tag ods-3">ODS 3</span>
+              <span class="ods-tag ods-6">ODS 6</span>
+              <span class="ods-tag ods-14">ODS 14</span>
+            </div>
+            <p>
+              Corra de canoa pelos rios da Amazônia, desvie dos obstáculos e
+              resíduos, colete remos dourados e responda aos desafios
+              educativos!
+            </p>
+            <div class="controls-box">
+              <strong>Controles:</strong> Setas ou <strong>W A S D</strong> (ou
+              botões abaixo / arrastar na tela).<br />
+              <strong>Objetivo:</strong> Chegar aos <strong>1000m</strong> com a
+              canoa íntegra e à frente da canoa rival!
+            </div>
+            <button class="btn-primary" id="startBtn">INICIAR REGATA</button>
+          </div>
+        </div>
+
+        <!-- MODAL DO QUIZ EDUCATIVO -->
+        <div class="overlay hidden" id="quizOverlay">
+          <div class="panel">
+            <h2>🛟 POSTO DE CONHECIMENTO</h2>
+            <p id="quizQuestion">Carregando pergunta...</p>
+            <div class="quiz-options" id="quizOptions"></div>
+            <div class="quiz-feedback hidden" id="quizFeedback"></div>
+            <button class="btn-primary hidden" id="quizContinueBtn">
+              CONTINUAR REGATA
+            </button>
+          </div>
+        </div>
+
+        <!-- TELA DE VITÓRIA -->
+        <div class="overlay hidden" id="winOverlay">
+          <div class="panel">
+            <h1 style="color: #1b6e2f">🏆 VITÓRIA NA REGATA!</h1>
+            <p id="winSubtitle">
+              Você cruzou a linha de chegada na comunidade!
+            </p>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span class="k">PONTUAÇÃO</span
+                ><span class="v" id="winScore">0</span>
+              </div>
+              <div class="stat-item">
+                <span class="k">POSIÇÃO</span
+                ><span class="v" id="winRank">1º LUGAR</span>
+              </div>
+              <div class="stat-item">
+                <span class="k">ACERTOS QUIZ</span
+                ><span class="v" id="winQuiz">0/0</span>
+              </div>
+              <div class="stat-item">
+                <span class="k">VIDAS REST.</span
+                ><span class="v" id="winLives">3</span>
+              </div>
+            </div>
+            <button class="btn-primary" id="winRestartBtn">
+              JOGAR NOVAMENTE
+            </button>
+          </div>
+        </div>
+
+        <!-- TELA DE GAME OVER -->
+        <div class="overlay hidden" id="gameOverOverlay">
+          <div class="panel">
+            <h1 style="color: #b03024">💥 FIM DE JOGO</h1>
+            <p>
+              A integridade da sua canoa chegou a zero. Cuidado com as pedras,
+              troncos e o lixo no rio!
+            </p>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span class="k">DISTÂNCIA</span
+                ><span class="v" id="goDist">0m</span>
+              </div>
+              <div class="stat-item">
+                <span class="k">PONTUAÇÃO</span
+                ><span class="v" id="goScore">0</span>
+              </div>
+            </div>
+            <button class="btn-primary" id="goRestartBtn">
+              TENTAR NOVAMENTE
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROLES TOUCH VIRTUAIS -->
+      <div class="touch-controls">
+        <div class="touch-group">
+          <button class="touch-btn" id="btnLeft" aria-label="Esquerda">
+            ◀
+          </button>
+          <button class="touch-btn" id="btnRight" aria-label="Direita">
+            ▶
+          </button>
+        </div>
+        <div
+          style="
+            font-size: 15px;
+            color: #d7e9dc;
+            opacity: 0.85;
+            text-align: center;
+          "
+        >
+          Setas / WASD / Touch
+        </div>
+        <div class="touch-group">
+          <button class="touch-btn" id="btnUp" aria-label="Acelerar">▲</button>
+          <button class="touch-btn" id="btnDown" aria-label="Frear">▼</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* =========================================================================
+       1. CONFIGURAÇÕES E CONSTANTES DO JOGO
+       ========================================================================= */
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Resolução lógica retrô para visual pixel art crocante
+      const LOGICAL_W = 240;
+      const LOGICAL_H = 320;
+      canvas.width = LOGICAL_W;
+      canvas.height = LOGICAL_H;
+      ctx.imageSmoothingEnabled = false;
+
+      const GOAL_DISTANCE = 1000; // Meta em metros
+      const MAX_LIVES = 3;
+
+      // Banco de perguntas educativas (ODS 3, 6 e 14)
+      const QUIZ_BANK = [
+        {
+          q: "Qual equipamento é obrigatório para segurança de todos em uma embarcação fluvial (ODS 3)?",
+          options: [
+            "Colete salva-vidas adequado ao peso",
+            "Óculos de sol escuros",
+            "Apenas um balde de plástico",
+          ],
+          correct: 0,
+          tip: "O colete salva-vidas salva vidas em caso de queda na água ou naufrágio.",
+        },
+        {
+          q: "O que você deve fazer ao avistar lixo plástico (latas e sacolas) no rio (ODS 14)?",
+          options: [
+            "Ignorar e jogar mais perto da margem",
+            "Recolher se for seguro ou descartar sempre em lixeiras corretas",
+            "Afundar o lixo com o remo",
+          ],
+          correct: 1,
+          tip: "Plásticos poluem a água e prejudicam peixes, botos e a saúde das comunidades.",
+        },
+        {
+          q: "Ao passar próximo de comunidades ribeirinhas e trapiches, a embarcação deve:",
+          options: [
+            "Aumentar ao máximo a velocidade",
+            "Reduzir a velocidade para evitar ondas fortes (banzeiro)",
+            "Navegar o mais perto possível das palafitas",
+          ],
+          correct: 1,
+          tip: "Reduzir a velocidade evita acidentes com canoas menores e erosão nas margens.",
+        },
+        {
+          q: "Por que a água limpa e o saneamento são essenciais para a Amazônia (ODS 6)?",
+          options: [
+            "Apenas para deixar o rio bonito nas fotos",
+            "Porque previnem doenças e garantem saúde às populações",
+            "Não têm relação com a saúde humana",
+          ],
+          correct: 1,
+          tip: "Água potável e saneamento básico evitam doenças de veiculação hídrica.",
+        },
+        {
+          q: "Qual o cuidado correto antes de entrar em um trecho desconhecido do rio?",
+          options: [
+            "Observar troncos, bancos de areia e redemoinhos",
+            "Fechar os olhos e remar o mais rápido possível",
+            "Navegar apenas à noite sem luzes",
+          ],
+          correct: 0,
+          tip: "A leitura atenta do rio evita colisões com pedras, troncos submersos e correntezas.",
+        },
+      ];
+
+      /* =========================================================================
+       2. ÁUDIO SINTÉTICO (Web Audio API - sem arquivos externos)
+       ========================================================================= */
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      // Controle da música de fundo
+      let musicGain = null;
+      let musicTimer = null;
+      let musicStep = 0;
+      let musicStarted = false;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            audioCtx = new AudioContext();
+            musicGain = audioCtx.createGain();
+            musicGain.gain.setValueAtTime(
+              soundEnabled ? 0.14 : 0,
+              audioCtx.currentTime,
+            );
+            musicGain.connect(audioCtx.destination);
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        if (audioCtx && !musicStarted) {
+          startMusic();
+        }
+      }
+
+      function updateMusicVolume() {
+        if (!audioCtx || !musicGain) return;
+        const now = audioCtx.currentTime;
+        let target = 0;
+        if (soundEnabled) {
+          // Abaixa suavemente o volume quando o Quiz está aberto
+          target = state.inQuiz ? 0.035 : 0.14;
+        }
+        musicGain.gain.cancelScheduledValues(now);
+        musicGain.gain.setTargetAtTime(target, now, 0.18);
+      }
+
+      function playMusicNote(freq, dur, type, vol, startOffset = 0) {
+        if (!audioCtx || !musicGain || !soundEnabled || !freq) return;
+        try {
+          const t = audioCtx.currentTime + startOffset;
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          env.gain.setValueAtTime(0.0001, t);
+          env.gain.linearRampToValueAtTime(vol, t + 0.03);
+          env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(env);
+          env.connect(musicGain);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        } catch (e) {}
+      }
+
+      // Percussão típica do Carimbó: Curimbó (tambor grave/agudo) e Maracás
+      function playCurimbo(isHigh) {
+        if (!audioCtx || !musicGain || !soundEnabled) return;
+        try {
+          const t = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = "sine";
+          const startFreq = isHigh ? 215 : 132;
+          const endFreq = isHigh ? 105 : 54;
+          const dur = isHigh ? 0.13 : 0.22;
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+
+          env.gain.setValueAtTime(0.001, t);
+          env.gain.linearRampToValueAtTime(isHigh ? 0.22 : 0.32, t + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          osc.connect(env);
+          env.connect(musicGain);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        } catch (e) {}
+      }
+
+      function playMaraca(accent = false) {
+        if (!audioCtx || !musicGain || !soundEnabled) return;
+        try {
+          const t = audioCtx.currentTime;
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.045);
+          const buffer = audioCtx.createBuffer(
+            1,
+            bufferSize,
+            audioCtx.sampleRate,
+          );
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "highpass";
+          filter.frequency.setValueAtTime(4800, t);
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(accent ? 0.09 : 0.045, t);
+          env.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+
+          noise.connect(filter);
+          filter.connect(env);
+          env.connect(musicGain);
+          noise.start(t);
+        } catch (e) {}
+      }
+
+      // Melodia alegre estilo flauta + marimba com suingue de Carimbó (32 semicolcheias = 4 compassos)
+      const MELODY = [
+        523.25, 0, 587.33, 659.25, 523.25, 440.0, 392.0, 0, 440.0, 523.25, 0,
+        587.33, 523.25, 0, 440.0, 392.0, 466.16, 0, 523.25, 587.33, 523.25,
+        466.16, 440.0, 0, 392.0, 440.0, 523.25, 0, 349.23, 0, 349.23, 0,
+      ];
+
+      const BASS_MARIMBA = [
+        174.61, 0, 0, 261.63, 220.0, 0, 261.63, 0, 174.61, 0, 0, 261.63, 220.0,
+        0, 261.63, 0, 233.08, 0, 0, 293.66, 261.63, 0, 196.0, 0, 174.61, 0,
+        261.63, 0, 174.61, 0, 220.0, 0,
+      ];
+
+      // Padrão rítmico do Curimbó (1 = grave TUM, 2 = agudo TÁ)
+      // Levada clássica: TUM . . tá | TUM . tá .
+      const CURIMBO_PATTERN = [1, 0, 0, 2, 1, 0, 2, 0, 1, 0, 0, 2, 1, 0, 2, 2];
+
+      function startMusic() {
+        if (musicStarted) return;
+        musicStarted = true;
+        const stepMs = 155; // Andamento animado de Carimbó
+        musicTimer = setInterval(() => {
+          if (!audioCtx || audioCtx.state !== "running" || !soundEnabled)
+            return;
+          const i = musicStep % MELODY.length;
+          const mNote = MELODY[i];
+          const bNote = BASS_MARIMBA[i];
+          const drum = CURIMBO_PATTERN[i % CURIMBO_PATTERN.length];
+
+          // Flauta doce (senoidal) + harmonia sutil em terça
+          if (mNote) {
+            playMusicNote(mNote, 0.26, "sine", 0.2);
+            playMusicNote(mNote * 0.75, 0.22, "triangle", 0.06);
+          }
+          // Marimba marcando o baixo sincopado
+          if (bNote) {
+            playMusicNote(bNote, 0.16, "triangle", 0.17);
+          }
+          // Batida do Curimbó e Maracás
+          if (drum === 1) playCurimbo(false);
+          else if (drum === 2) playCurimbo(true);
+          playMaraca(i % 2 === 1);
+
+          musicStep++;
+        }, stepMs);
+      }
+
+      function playTone(
+        freq,
+        duration,
+        type = "square",
+        volume = 0.08,
+        slideTo = null,
+      ) {
+        if (!soundEnabled || !audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(
+              slideTo,
+              audioCtx.currentTime + duration,
+            );
+          }
+          gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioCtx.currentTime + duration,
+          );
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      const sfx = {
+        paddle: () => playTone(160, 0.09, "triangle", 0.05, 90),
+        hit: () => {
+          playTone(130, 0.18, "sawtooth", 0.12, 48);
+          setTimeout(() => playTone(90, 0.15, "square", 0.08, 40), 60);
+        },
+        bonus: () => {
+          playTone(523, 0.09, "square", 0.08);
+          setTimeout(() => playTone(659, 0.09, "square", 0.08), 80);
+          setTimeout(() => playTone(784, 0.16, "square", 0.08), 160);
+        },
+        quizOpen: () => {
+          playTone(440, 0.12, "triangle", 0.09);
+          setTimeout(() => playTone(587, 0.14, "triangle", 0.09), 110);
+        },
+        correct: () => {
+          playTone(523, 0.1, "square", 0.08);
+          setTimeout(() => playTone(659, 0.1, "square", 0.08), 90);
+          setTimeout(() => playTone(1046, 0.22, "square", 0.09), 180);
+        },
+        wrong: () => {
+          playTone(220, 0.16, "sawtooth", 0.09, 140);
+          setTimeout(() => playTone(160, 0.22, "sawtooth", 0.09, 100), 140);
+        },
+        win: () => {
+          [523, 659, 784, 1046].forEach((n, i) => {
+            setTimeout(() => playTone(n, 0.18, "square", 0.09), i * 130);
+          });
+        },
+      };
+
+      document.getElementById("soundToggle").addEventListener("click", () => {
+        initAudio();
+        soundEnabled = !soundEnabled;
+        document.getElementById("soundToggle").textContent = soundEnabled
+          ? "🔊"
+          : "🔇";
+        updateMusicVolume();
+      });
+
+      /* =========================================================================
+       3. GERADOR DE SPRITES EM PIXEL ART (Matrizes -> Offscreen Canvas)
+          Inspirados nas imagens enviadas pelo usuário:
+          Pedra.png, Pedra_afrodescendente.png, lata_1.png, lata_2.png, sacola.png
+       ========================================================================= */
+      function createSprite(matrix, palette, scale = 1) {
+        const h = matrix.length;
+        const w = matrix[0].length;
+        const c = document.createElement("canvas");
+        c.width = w * scale;
+        c.height = h * scale;
+        const g = c.getContext("2d");
+        g.imageSmoothingEnabled = false;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const ch = matrix[y][x];
+            if (ch !== "." && palette[ch]) {
+              g.fillStyle = palette[ch];
+              g.fillRect(x * scale, y * scale, scale, scale);
+            }
+          }
+        }
+        return c;
+      }
+
+      // Pedra cinza (inspirada em Pedra.png)
+      const SPR_ROCK_GRAY = createSprite(
+        [
+          "......KKKKKK....",
+          "....KKLLLLLLKK..",
+          "...KLGGGGGGGLK..",
+          "..KKGDDDDDDGGKK.",
+          ".KLGGGGGGGGGGGLK",
+          "KKGDDDDDDDDDDGGK",
+          "KGGGGGGGGGGGGGGK",
+          "KDDGGGGGGGGGGDDK",
+          "KDDDDDDDDDDDDDDK",
+          ".KDDDDSSSSDDSDK.",
+          "..KKKKSSSSKKKK..",
+          "......KKKK......",
+        ],
+        {
+          K: "#181818",
+          L: "#9aa0a6",
+          G: "#6e7378",
+          D: "#4a4e52",
+          S: "#2f3235",
+        },
+        2,
+      );
+
+      // Pedra escura / vulcânica (inspirada em Pedra_afrodescendente.png)
+      const SPR_ROCK_DARK = createSprite(
+        [
+          ".....KKKKK......",
+          "...KKGGGGGK.....",
+          "..KGGDDDDDGK....",
+          ".KGGDDDDDDDGKK..",
+          ".KGDDSSSSDDGGGK.",
+          "KKGDDSSSSDDDGGGK",
+          "KGGDDSSSSSSDDDGK",
+          "KDDDDSSSSSSSSDDK",
+          ".KDDDSSSSSSSSDK.",
+          "..KKDDSSSSSSKK..",
+          "....KKKKKKKK....",
+        ],
+        { K: "#0d0d0f", G: "#4a4d52", D: "#2c2e33", S: "#1a1b1f" },
+        2,
+      );
+
+      // Lata amassada prateada/esverdeada (inspirada em lata_1.png)
+      const SPR_CAN_1 = createSprite(
+        [
+          "........KKKK....",
+          ".......KWWWWK...",
+          "...KKKKKGGGGK...",
+          "..KSSSSKGGDDK...",
+          "..KSYYYSKDDK....",
+          "..KSYYYSKDDK....",
+          "..KGGGGGKDK.....",
+          "..KDDDDDKK......",
+          "...KKKKK........",
+        ],
+        {
+          K: "#141414",
+          W: "#d2e2de",
+          G: "#8ca8a2",
+          S: "#b4c9c3",
+          D: "#5e736e",
+          Y: "#c7bd75",
+        },
+        2,
+      );
+
+      // Lata rosa/enferrujada (inspirada em lata_2.png)
+      const SPR_CAN_2 = createSprite(
+        [
+          "........KKKKK...",
+          ".......KRRRRRK..",
+          "..KKK..KPPWWPK..",
+          ".KBBBK.KPPPPPK..",
+          "KBBBBKKKPPPPDK..",
+          ".KBBBBKKDDDDK...",
+          "..KKK...KKKK....",
+        ],
+        {
+          K: "#141414",
+          P: "#c98882",
+          R: "#8c6d62",
+          W: "#e0b4ae",
+          D: "#8c4f4a",
+          B: "#a3a08b",
+        },
+        2,
+      );
+
+      // Sacola plástica cinza/azulada (inspirada em sacola.png)
+      const SPR_BAG = createSprite(
+        [
+          ".......KKK......",
+          "......KLLLK.....",
+          ".....KLK.KLK....",
+          "....KLLK.KLLK...",
+          "...KLLLLKKLLLK..",
+          "..KLLLLLLLLDDK..",
+          ".KLLLLLLLDDDDK..",
+          ".KLLLLLLDDDDDK..",
+          ".KLLLLLDDDDDDK..",
+          "..KLLLLDDDDDK...",
+          "...KKKKDDDDK....",
+          ".......KKKK.....",
+        ],
+        { K: "#14181c", L: "#b8c9d4", D: "#6d8291" },
+        2,
+      );
+
+      // Tronco flutuante
+      const SPR_LOG = createSprite(
+        [
+          ".KKKKKKKKKKKKKKKKKKKK.",
+          "KBBBBBBBBBBBBBBBBBBBBK",
+          "KBBLLLLBBBLLBBBBLLBBBK",
+          "KDDDDDDDDDDDDDDDDDDDDK",
+          "KDDSSSSDDDDSSDDDDSSDDK",
+          ".KKKKKKKKKKKKKKKKKKKK.",
+        ],
+        {
+          K: "#261408",
+          B: "#7c4d25",
+          L: "#a86e3c",
+          D: "#543216",
+          S: "#3b210d",
+        },
+        2,
+      );
+
+      // Remo dourado (bônus)
+      const SPR_OAR_GOLD = createSprite(
+        [
+          ".....KKKK.....",
+          "....KYYYYK....",
+          "...KYWWWWYK...",
+          "...KYYYYYYK...",
+          "...KYGGGGYK...",
+          "....KYYYYK....",
+          ".....KYYK.....",
+          ".....KGGK.....",
+          ".....KGGK.....",
+          ".....KGGK.....",
+          ".....KGGK.....",
+          ".....KKKK.....",
+        ],
+        { K: "#3d2204", Y: "#ffd447", W: "#fff5b8", G: "#d48d11" },
+        2,
+      );
+
+      // Boia Checkpoint (?)
+      const SPR_BUOY = createSprite(
+        [
+          "....KKKKKK....",
+          "..KKOOOOOOKK..",
+          ".KOOWWWWWWOOK.",
+          ".KOWWWKKWWWOK.",
+          "KOWWKK..KKWWOK",
+          "KOWW..WW..WWOK",
+          "KOWW..KK..WWOK",
+          "KOWW..WW..WWOK",
+          ".KOWWWWWWWWOK.",
+          ".KOOWWWWWWOOK.",
+          "..KKOOOOOOKK..",
+          "....KKKKKK....",
+        ],
+        { K: "#1f1208", O: "#f36b21", W: "#fffaf0" },
+        2,
+      );
+
+      // Mini ícone de canoa para o HUD de vidas
+      const SPR_LIFE_CANOE = createSprite(
+        ["..KK..", ".KYYK.", "KYGGYK", "KYBBYK", "KYGGYK", ".KYYK.", "..KK.."],
+        { K: "#241408", Y: "#ffd447", G: "#2e8b57", B: "#8c5324" },
+        2,
+      );
+
+      /* Renderiza os ícones de vida no HUD */
+      const lifeDataUrl = SPR_LIFE_CANOE.toDataURL();
+      function updateLivesHUD() {
+        const container = document.getElementById("hudLives");
+        container.innerHTML = "";
+        for (let i = 0; i < MAX_LIVES; i++) {
+          const img = document.createElement("img");
+          img.src = lifeDataUrl;
+          img.className = "life-icon";
+          img.style.opacity = i < state.lives ? "1" : "0.2";
+          img.alt = "Vida";
+          container.appendChild(img);
+        }
+      }
+
+      /* =========================================================================
+       4. ESTADO DO JOGO
+       ========================================================================= */
+      const state = {
+        running: false,
+        inQuiz: false,
+        gameOver: false,
+        victory: false,
+        distance: 0,
+        score: 0,
+        lives: MAX_LIVES,
+        scrollY: 0,
+        baseSpeed: 110, // pixels/seg
+        speedMultiplier: 1.0, // afetado por aceleração/freio
+        boostTimer: 0,
+        slowTimer: 0,
+        invulnTimer: 0,
+        time: 0,
+        nextQuizDist: 230,
+        quizIndex: 0,
+        quizAnswered: 0,
+        quizCorrect: 0,
+        obstacles: [],
+        bonuses: [],
+        particles: [],
+        treesLeft: [],
+        treesRight: [],
+        spawnTimer: 0,
+        bonusTimer: 0,
+        paddleTimer: 0,
+      };
+
+      const player = {
+        x: LOGICAL_W / 2 - 20,
+        y: LOGICAL_H - 70,
+        w: 18,
+        h: 34,
+        speedX: 115,
+        speedY: 85,
+        paddleFrame: 0,
+      };
+
+      const rival = {
+        x: LOGICAL_W / 2 + 24,
+        y: LOGICAL_H - 85,
+        w: 18,
+        h: 34,
+        distance: 0,
+        targetX: LOGICAL_W / 2 + 24,
+        aiTimer: 0,
+        baseRate: 1.0,
+      };
+
+      /* =========================================================================
+       5. CONTROLES (Teclado + Touch)
+       ========================================================================= */
+      const keys = { left: false, right: false, up: false, down: false };
+
+      window.addEventListener("keydown", (e) => {
+        if (
+          ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(
+            e.key,
+          )
+        ) {
+          e.preventDefault();
+        }
+        initAudio();
+        if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a")
+          keys.left = true;
+        if (e.key === "ArrowRight" || e.key.toLowerCase() === "d")
+          keys.right = true;
+        if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.up = true;
+        if (e.key === "ArrowDown" || e.key.toLowerCase() === "s")
+          keys.down = true;
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a")
+          keys.left = false;
+        if (e.key === "ArrowRight" || e.key.toLowerCase() === "d")
+          keys.right = false;
+        if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.up = false;
+        if (e.key === "ArrowDown" || e.key.toLowerCase() === "s")
+          keys.down = false;
+      });
+
+      function bindTouchBtn(id, key) {
+        const btn = document.getElementById(id);
+        const start = (e) => {
+          e.preventDefault();
+          initAudio();
+          keys[key] = true;
+        };
+        const end = (e) => {
+          e.preventDefault();
+          keys[key] = false;
+        };
+        btn.addEventListener("mousedown", start);
+        btn.addEventListener("mouseup", end);
+        btn.addEventListener("mouseleave", end);
+        btn.addEventListener("touchstart", start, { passive: false });
+        btn.addEventListener("touchend", end, { passive: false });
+        btn.addEventListener("touchcancel", end, { passive: false });
+      }
+      bindTouchBtn("btnLeft", "left");
+      bindTouchBtn("btnRight", "right");
+      bindTouchBtn("btnUp", "up");
+      bindTouchBtn("btnDown", "down");
+
+      // Arrastar diretamente no canvas (celular)
+      let dragging = false;
+      canvas.addEventListener(
+        "touchstart",
+        (e) => {
+          if (!state.running || state.inQuiz) return;
+          initAudio();
+          dragging = true;
+        },
+        { passive: true },
+      );
+      canvas.addEventListener(
+        "touchmove",
+        (e) => {
+          if (!dragging || !state.running || state.inQuiz) return;
+          const rect = canvas.getBoundingClientRect();
+          const touchX =
+            ((e.touches[0].clientX - rect.left) / rect.width) * LOGICAL_W;
+          player.x += (touchX - player.x) * 0.28;
+        },
+        { passive: true },
+      );
+      canvas.addEventListener("touchend", () => (dragging = false));
+
+      /* =========================================================================
+       6. MARGENS DO RIO E DECORAÇÃO
+       ========================================================================= */
+      function getBankWidth(y) {
+        // Curva suave simulando o rio sinuoso amazônico
+        const wave = Math.sin((state.scrollY - y) * 0.012) * 10;
+        const left = Math.round(30 + wave);
+        const right = Math.round(30 - wave);
+        return { left, right };
+      }
+
+      function initScenery() {
+        state.treesLeft = [];
+        state.treesRight = [];
+        for (let y = -40; y < LOGICAL_H + 60; y += 28) {
+          state.treesLeft.push({
+            y,
+            kind: Math.random() < 0.16 ? "house" : "tree",
+            size: 10 + Math.floor(Math.random() * 6),
+            variant: Math.floor(Math.random() * 3),
+          });
+          state.treesRight.push({
+            y,
+            kind: Math.random() < 0.16 ? "house" : "tree",
+            size: 10 + Math.floor(Math.random() * 6),
+            variant: Math.floor(Math.random() * 3),
+          });
+        }
+      }
+
+      function getStageInfo(dist) {
+        if (dist < 334) {
+          return {
+            name: "ETAPA 1: IGARAPÉ DA MATA",
+            water1: "#1f7a9e",
+            water2: "#2892b5",
+            foam: "#8be0ff",
+            bank: "#2b6e34",
+            sand: "#9c7c48",
+          };
+        } else if (dist < 667) {
+          return {
+            name: "ETAPA 2: ENCONTRO DAS ÁGUAS",
+            water1: "#2d5f78",
+            water2: "#5a4631",
+            foam: "#b3c9c9",
+            bank: "#215a2d",
+            sand: "#85673b",
+          };
+        } else {
+          // Etapa 3: Tom de verde #4c8c4a
+          return {
+            name: "ETAPA 3: CHEGADA NA COMUNIDADE",
+            water1: "#4c8c4a",
+            water2: "#6fb36d",
+            foam: "#d6f2d5",
+            bank: "#337d3b",
+            sand: "#c99f5d",
+          };
+        }
+      }
+
+      /* =========================================================================
+       7. REINICIAR / INICIAR JOGO
+       ========================================================================= */
+      function resetGame() {
+        initAudio();
+        state.running = true;
+        state.inQuiz = false;
+        state.gameOver = false;
+        state.victory = false;
+        state.distance = 0;
+        state.score = 0;
+        state.lives = MAX_LIVES;
+        state.scrollY = 0;
+        state.speedMultiplier = 1.0;
+        state.boostTimer = 0;
+        state.slowTimer = 0;
+        state.invulnTimer = 0;
+        state.nextQuizDist = 240;
+        state.quizIndex = 0;
+        state.quizAnswered = 0;
+        state.quizCorrect = 0;
+        state.obstacles = [];
+        state.bonuses = [];
+        state.particles = [];
+        state.spawnTimer = 0.6;
+        state.bonusTimer = 2.0;
+
+        player.x = LOGICAL_W / 2 - 22;
+        player.y = LOGICAL_H - 68;
+
+        rival.x = LOGICAL_W / 2 + 26;
+        rival.y = LOGICAL_H - 85;
+        rival.distance = 0;
+
+        initScenery();
+        updateLivesHUD();
+        updateHUD();
+
+        document.getElementById("startOverlay").classList.add("hidden");
+        document.getElementById("quizOverlay").classList.add("hidden");
+        document.getElementById("winOverlay").classList.add("hidden");
+        document.getElementById("gameOverOverlay").classList.add("hidden");
+      }
+
+      document.getElementById("startBtn").addEventListener("click", resetGame);
+      document
+        .getElementById("winRestartBtn")
+        .addEventListener("click", resetGame);
+      document
+        .getElementById("goRestartBtn")
+        .addEventListener("click", resetGame);
+
+      /* =========================================================================
+       8. SPAWN DE OBSTÁCULOS, RESÍDUOS, REMOS E BOIAS
+       ========================================================================= */
+      function spawnObstacle() {
+        const banks = getBankWidth(-20);
+        const minX = banks.left + 16;
+        const maxX = LOGICAL_W - banks.right - 16;
+        const x = minX + Math.random() * Math.max(20, maxX - minX);
+
+        const roll = Math.random();
+        let type = "rock_gray";
+        let w = 26,
+          h = 20;
+        if (roll < 0.2) {
+          type = "rock_gray";
+          w = 26;
+          h = 20;
+        } else if (roll < 0.36) {
+          type = "rock_dark";
+          w = 24;
+          h = 18;
+        } else if (roll < 0.54) {
+          type = "log";
+          w = 38;
+          h = 10;
+        } else if (roll < 0.68) {
+          type = "can1";
+          w = 20;
+          h = 14;
+        } else if (roll < 0.8) {
+          type = "can2";
+          w = 20;
+          h = 12;
+        } else if (roll < 0.9) {
+          type = "bag";
+          w = 20;
+          h = 20;
+        } else {
+          type = "whirlpool";
+          w = 28;
+          h = 28;
+        }
+
+        state.obstacles.push({
+          type,
+          x,
+          y: -30,
+          w,
+          h,
+          passed: false,
+          angle: Math.random() * Math.PI * 2,
+        });
+      }
+
+      function spawnBonus(forceBuoy = false) {
+        const banks = getBankWidth(-20);
+        const minX = banks.left + 20;
+        const maxX = LOGICAL_W - banks.right - 20;
+        const x = minX + Math.random() * Math.max(20, maxX - minX);
+
+        state.bonuses.push({
+          type: forceBuoy ? "buoy" : "oar",
+          x,
+          y: -26,
+          w: 22,
+          h: 22,
+        });
+      }
+
+      /* =========================================================================
+       9. SISTEMA DE QUIZ EDUCATIVO
+       ========================================================================= */
+      function openQuiz() {
+        if (state.inQuiz || !state.running) return;
+        state.inQuiz = true;
+        updateMusicVolume();
+        sfx.quizOpen();
+
+        const item = QUIZ_BANK[state.quizIndex % QUIZ_BANK.length];
+        state.quizIndex++;
+        state.quizAnswered++;
+
+        document.getElementById("quizQuestion").textContent = item.q;
+        const optionsEl = document.getElementById("quizOptions");
+        const feedbackEl = document.getElementById("quizFeedback");
+        const contBtn = document.getElementById("quizContinueBtn");
+
+        optionsEl.innerHTML = "";
+        feedbackEl.classList.add("hidden");
+        contBtn.classList.add("hidden");
+
+        item.options.forEach((optText, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "quiz-btn";
+          btn.textContent = optText;
+          btn.addEventListener("click", () => {
+            const allBtns = optionsEl.querySelectorAll("button");
+            allBtns.forEach((b) => (b.disabled = true));
+
+            if (idx === item.correct) {
+              btn.classList.add("correct");
+              state.score += 20;
+              state.quizCorrect++;
+              state.boostTimer = 2.5;
+              sfx.correct();
+              feedbackEl.innerHTML = `✅ <strong>Correto! +20 pts e Turbo!</strong><br>${item.tip}`;
+            } else {
+              btn.classList.add("wrong");
+              allBtns[item.correct].classList.add("correct");
+              state.slowTimer = 2.0;
+              sfx.wrong();
+              feedbackEl.innerHTML = `💡 <strong>Quase lá!</strong><br>${item.tip}`;
+            }
+            feedbackEl.classList.remove("hidden");
+            contBtn.classList.remove("hidden");
+            updateHUD();
+          });
+          optionsEl.appendChild(btn);
+        });
+
+        document.getElementById("quizOverlay").classList.remove("hidden");
+      }
+
+      document
+        .getElementById("quizContinueBtn")
+        .addEventListener("click", () => {
+          document.getElementById("quizOverlay").classList.add("hidden");
+          state.inQuiz = false;
+          updateMusicVolume();
+          lastTime = performance.now();
+        });
+
+      /* =========================================================================
+       10. ATUALIZAÇÃO DO JOGO (FÍSICA, COLISÕES, IA)
+       ========================================================================= */
+      function updateHUD() {
+        const pct = Math.min(100, (state.distance / GOAL_DISTANCE) * 100);
+        document.getElementById("hudDistText").textContent =
+          `${Math.floor(state.distance)}m / ${GOAL_DISTANCE}m`;
+        document.getElementById("hudDistBar").style.width = `${pct}%`;
+        document.getElementById("hudScore").textContent = state.score;
+
+        const kmh = Math.round(getCurrentSpeed() / 7.5);
+        document.getElementById("hudSpeed").textContent = `${kmh} km/h`;
+
+        const stage = getStageInfo(state.distance);
+        document.getElementById("stageBadge").textContent = stage.name;
+        document.getElementById("boostBadge").style.display =
+          state.boostTimer > 0 ? "inline-block" : "none";
+      }
+
+      function getCurrentSpeed() {
+        let spd = state.baseSpeed * state.speedMultiplier;
+        if (state.boostTimer > 0) spd *= 1.5;
+        if (state.slowTimer > 0) spd *= 0.65;
+        return spd;
+      }
+
+      function addSplash(x, y, color = "#e6faff", count = 4) {
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            x: x + (Math.random() - 0.5) * 12,
+            y: y + (Math.random() - 0.5) * 6,
+            vx: (Math.random() - 0.5) * 26,
+            vy: 25 + Math.random() * 25,
+            life: 0.35 + Math.random() * 0.25,
+            color,
+          });
+        }
+      }
+
+      function update(dt) {
+        if (!state.running || state.inQuiz) return;
+
+        state.time += dt;
+        if (state.boostTimer > 0) state.boostTimer -= dt;
+        if (state.slowTimer > 0) state.slowTimer -= dt;
+        if (state.invulnTimer > 0) state.invulnTimer -= dt;
+
+        // Velocidade controlada pelo jogador (cima/baixo)
+        if (keys.up)
+          state.speedMultiplier = Math.min(
+            1.35,
+            state.speedMultiplier + dt * 1.4,
+          );
+        else if (keys.down)
+          state.speedMultiplier = Math.max(
+            0.65,
+            state.speedMultiplier - dt * 1.5,
+          );
+        else state.speedMultiplier += (1.0 - state.speedMultiplier) * dt * 2;
+
+        const curSpeed = getCurrentSpeed();
+        state.scrollY += curSpeed * dt;
+        state.distance += curSpeed * dt * 0.22;
+
+        // Movimento do jogador
+        if (keys.left) player.x -= player.speedX * dt;
+        if (keys.right) player.x += player.speedX * dt;
+        if (keys.up) player.y -= player.speedY * dt;
+        if (keys.down) player.y += player.speedY * dt;
+
+        // Limites verticais
+        player.y = Math.max(95, Math.min(LOGICAL_H - 36, player.y));
+
+        // Limites das margens do rio
+        const banksAtPlayer = getBankWidth(player.y);
+        player.x = Math.max(
+          banksAtPlayer.left + 12,
+          Math.min(LOGICAL_W - banksAtPlayer.right - 12, player.x),
+        );
+
+        // Animação da remada e rastro
+        state.paddleTimer += dt * (state.boostTimer > 0 ? 1.8 : 1);
+        if (state.paddleTimer > 0.28) {
+          state.paddleTimer = 0;
+          player.paddleFrame = 1 - player.paddleFrame;
+          addSplash(player.x, player.y + 12, "#d8f6ff", 3);
+          sfx.paddle();
+        }
+
+        // Rival (IA)
+        rival.aiTimer -= dt;
+        if (rival.aiTimer <= 0) {
+          rival.aiTimer = 1.1 + Math.random() * 1.2;
+          const b = getBankWidth(rival.y);
+          rival.targetX =
+            b.left + 20 + Math.random() * (LOGICAL_W - b.left - b.right - 40);
+          rival.baseRate = 0.88 + Math.random() * 0.24;
+        }
+        rival.x += (rival.targetX - rival.x) * dt * 1.8;
+        rival.distance += state.baseSpeed * rival.baseRate * dt * 0.215;
+        // Posição visual relativa da canoa rival
+        const distDiff = rival.distance - state.distance;
+        rival.y = Math.max(
+          -40,
+          Math.min(LOGICAL_H + 50, player.y - distDiff * 3.5),
+        );
+
+        // Rolagem das árvores / palafitas
+        [state.treesLeft, state.treesRight].forEach((arr) => {
+          for (const t of arr) {
+            t.y += curSpeed * dt;
+            if (t.y > LOGICAL_H + 30) {
+              t.y -= LOGICAL_H + 90;
+              // Na etapa 3 aparecem mais palafitas e trapiches da comunidade
+              const houseChance = state.distance >= 667 ? 0.34 : 0.16;
+              t.kind = Math.random() < houseChance ? "house" : "tree";
+              t.variant = Math.floor(Math.random() * 3);
+            }
+          }
+        });
+
+        // Spawn de obstáculos (dificuldade aumenta por trecho)
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnObstacle();
+          const stageFactor =
+            state.distance > 666 ? 0.68 : state.distance > 333 ? 0.82 : 1.0;
+          state.spawnTimer = (0.75 + Math.random() * 0.6) * stageFactor;
+        }
+
+        // Spawn de remos dourados
+        state.bonusTimer -= dt;
+        if (state.bonusTimer <= 0) {
+          spawnBonus(false);
+          state.bonusTimer = 3.8 + Math.random() * 2.5;
+        }
+
+        // Spawn periódico de boia checkpoint (?)
+        if (
+          state.distance >= state.nextQuizDist &&
+          state.distance < GOAL_DISTANCE - 40
+        ) {
+          spawnBonus(true);
+          state.nextQuizDist += 250;
+        }
+
+        // Atualizar obstáculos e colisões
+        for (let i = state.obstacles.length - 1; i >= 0; i--) {
+          const o = state.obstacles[i];
+          o.y += curSpeed * dt;
+          o.angle += dt * 3;
+
+          if (!o.passed && o.y > player.y + 14) {
+            o.passed = true;
+            state.score += 5; // Desviou com sucesso
+          }
+
+          // Checar colisão (hitbox reduzida para ser justa)
+          if (state.invulnTimer <= 0) {
+            const dx = Math.abs(player.x - o.x);
+            const dy = Math.abs(player.y - o.y);
+            if (dx < (player.w + o.w) * 0.36 && dy < (player.h + o.h) * 0.36) {
+              state.lives--;
+              state.invulnTimer = 1.25;
+              state.slowTimer = 1.2;
+              sfx.hit();
+              addSplash(player.x, player.y, "#ffdf9e", 10);
+              updateLivesHUD();
+              state.obstacles.splice(i, 1);
+              if (state.lives <= 0) {
+                endGame(false);
+                return;
+              }
+              continue;
+            }
+          }
+
+          if (o.y > LOGICAL_H + 40) state.obstacles.splice(i, 1);
+        }
+
+        // Atualizar bônus e checkpoints
+        for (let i = state.bonuses.length - 1; i >= 0; i--) {
+          const b = state.bonuses[i];
+          b.y += curSpeed * dt;
+
+          const dx = Math.abs(player.x - b.x);
+          const dy = Math.abs(player.y - b.y);
+          if (dx < 20 && dy < 24) {
+            state.bonuses.splice(i, 1);
+            if (b.type === "oar") {
+              state.score += 25;
+              state.boostTimer = 2.0;
+              sfx.bonus();
+              addSplash(player.x, player.y, "#ffd447", 10);
+            } else {
+              openQuiz();
+            }
+            continue;
+          }
+          if (b.y > LOGICAL_H + 40) state.bonuses.splice(i, 1);
+        }
+
+        // Partículas
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        // Vitória ao atingir 1000m
+        if (state.distance >= GOAL_DISTANCE) {
+          state.distance = GOAL_DISTANCE;
+          endGame(true);
+          return;
+        }
+
+        updateHUD();
+      }
+
+      function endGame(isVictory) {
+        state.running = false;
+        if (isVictory) {
+          state.victory = true;
+          sfx.win();
+          const playerWon = state.distance >= rival.distance;
+          if (playerWon) state.score += 50;
+          document.getElementById("winScore").textContent = state.score;
+          document.getElementById("winRank").textContent = playerWon
+            ? "1º LUGAR"
+            : "2º LUGAR";
+          document.getElementById("winQuiz").textContent =
+            `${state.quizCorrect}/${state.quizAnswered}`;
+          document.getElementById("winLives").textContent = state.lives;
+          document.getElementById("winSubtitle").textContent = playerWon
+            ? "Você chegou em 1º lugar na comunidade ribeirinha (+50 pts)!"
+            : "Você completou a travessia com segurança!";
+          document.getElementById("winOverlay").classList.remove("hidden");
+        } else {
+          state.gameOver = true;
+          document.getElementById("goDist").textContent =
+            `${Math.floor(state.distance)}m`;
+          document.getElementById("goScore").textContent = state.score;
+          document.getElementById("gameOverOverlay").classList.remove("hidden");
+        }
+        updateHUD();
+      }
+
+      /* =========================================================================
+       11. RENDERIZAÇÃO NO CANVAS (PIXEL ART)
+       ========================================================================= */
+      function drawCanoe(x, y, hullColor, trimColor, paddleFrame, isPlayer) {
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+
+        // Sombra na água
+        ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+        ctx.fillRect(-7, -12, 16, 28);
+
+        // Remos animados
+        const oarShift = paddleFrame === 0 ? -3 : 3;
+        ctx.fillStyle = "#5c3310";
+        ctx.fillRect(-15, -2 + oarShift, 8, 2);
+        ctx.fillRect(7, -2 - oarShift, 8, 2);
+        ctx.fillStyle = "#d99b52";
+        ctx.fillRect(-18, -3 + oarShift, 4, 4);
+        ctx.fillRect(14, -3 - oarShift, 4, 4);
+
+        // Casco da canoa em pixel art
+        ctx.fillStyle = "#241408"; // contorno
+        ctx.fillRect(-3, -17, 6, 34);
+        ctx.fillRect(-6, -13, 12, 26);
+        ctx.fillRect(-8, -8, 16, 16);
+
+        ctx.fillStyle = hullColor; // cor principal
+        ctx.fillRect(-2, -15, 4, 30);
+        ctx.fillRect(-5, -11, 10, 22);
+        ctx.fillRect(-6, -7, 12, 14);
+
+        // Interior / bancos
+        ctx.fillStyle = trimColor;
+        ctx.fillRect(-4, -8, 8, 16);
+        ctx.fillStyle = "#6e3f19";
+        ctx.fillRect(-4, -5, 8, 2);
+        ctx.fillRect(-4, 4, 8, 2);
+
+        // Remador em pixel art
+        if (isPlayer) {
+          ctx.fillStyle = "#e67e22"; // colete salva-vidas (ODS 3)
+          ctx.fillRect(-3, -2, 6, 5);
+          ctx.fillStyle = "#5c3822"; // cabeça
+          ctx.fillRect(-2, -5, 4, 3);
+          ctx.fillStyle = "#141414"; // cabelo
+          ctx.fillRect(-2, -6, 4, 2);
+        } else {
+          ctx.fillStyle = "#2980b9";
+          ctx.fillRect(-3, -2, 6, 5);
+          ctx.fillStyle = "#6e4429";
+          ctx.fillRect(-2, -5, 4, 3);
+        }
+
+        ctx.restore();
+      }
+
+      function drawRibeirinho(x, y, variant, wavePhase, flipped) {
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        if (flipped) ctx.scale(-1, 1);
+
+        const wave = Math.sin(wavePhase) > 0 ? -2 : 0;
+
+        // Sombra no chão
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.fillRect(-3, 8, 7, 2);
+
+        if (variant === 0) {
+          // Homem ribeirinho com chapéu de palha e camisa clara
+          ctx.fillStyle = "#2b4c7e"; // calça
+          ctx.fillRect(-2, 4, 2, 4);
+          ctx.fillRect(1, 4, 2, 4);
+          ctx.fillStyle = "#fff4d2"; // camisa
+          ctx.fillRect(-2, 0, 5, 4);
+          // Braço acenando
+          ctx.fillStyle = "#b5744a";
+          ctx.fillRect(3, -1 + wave, 2, 3);
+          ctx.fillRect(-4, 1, 2, 3);
+          // Cabeça + chapéu de palha
+          ctx.fillRect(-1, -3, 3, 3);
+          ctx.fillStyle = "#e6b84c";
+          ctx.fillRect(-4, -4, 9, 2);
+          ctx.fillRect(-2, -6, 5, 2);
+        } else if (variant === 1) {
+          // Mulher ribeirinha com saia rodada colorida de carimbó
+          ctx.fillStyle = "#e63946"; // saia vermelha rodada
+          ctx.fillRect(-3, 3, 7, 4);
+          ctx.fillStyle = "#ffd447"; // detalhe floral da saia
+          ctx.fillRect(-2, 5, 2, 1);
+          ctx.fillRect(2, 5, 2, 1);
+          ctx.fillStyle = "#ffffff"; // blusa
+          ctx.fillRect(-2, 0, 5, 3);
+          // Braços erguidos dançando/acenando
+          ctx.fillStyle = "#9e5e38";
+          ctx.fillRect(3, -2 + wave, 2, 3);
+          ctx.fillRect(-4, -1 - wave, 2, 3);
+          // Cabeça e cabelo preso com flor
+          ctx.fillRect(-1, -3, 3, 3);
+          ctx.fillStyle = "#1a110b";
+          ctx.fillRect(-2, -4, 5, 2);
+          ctx.fillStyle = "#ff4d6d";
+          ctx.fillRect(2, -4, 2, 2);
+        } else {
+          // Criança ribeirinha acenando animada
+          ctx.fillStyle = "#1d3557"; // short
+          ctx.fillRect(-2, 4, 4, 2);
+          ctx.fillStyle = "#2ec4b6"; // camiseta
+          ctx.fillRect(-2, 1, 4, 3);
+          // Braços acenando
+          ctx.fillStyle = "#b5744a";
+          ctx.fillRect(2, -1 + wave, 2, 3);
+          ctx.fillRect(-3, 1, 1, 2);
+          // Cabeça
+          ctx.fillRect(-1, -2, 3, 3);
+          ctx.fillStyle = "#1a110b";
+          ctx.fillRect(-1, -3, 3, 1);
+        }
+
+        ctx.restore();
+      }
+
+      function drawSceneryItem(x, y, kind, isLeft, variant = 0) {
+        if (kind === "house") {
+          // Casinha ribeirinha em palafita
+          ctx.fillStyle = "#4d2f18";
+          ctx.fillRect(x, y + 10, 18, 4);
+          ctx.fillStyle = "#c9a46b";
+          ctx.fillRect(x + 2, y + 2, 14, 10);
+          ctx.fillStyle = "#7c4220"; // telhado
+          ctx.fillRect(x, y - 2, 18, 5);
+          ctx.fillStyle = "#2b1708"; // janela
+          ctx.fillRect(x + 7, y + 5, 4, 4);
+
+          // Na Etapa 3, adiciona trapiche de madeira e moradores ribeirinhos acenando!
+          if (state.distance >= 667) {
+            const pierX = isLeft ? x + 17 : x - 11;
+            ctx.fillStyle = "#6e421f";
+            ctx.fillRect(pierX, y + 8, 11, 4);
+            ctx.fillStyle = "#9c6234";
+            ctx.fillRect(pierX, y + 8, 11, 2);
+
+            const personX = isLeft ? pierX + 6 : pierX + 4;
+            drawRibeirinho(
+              personX,
+              y + 2,
+              variant,
+              state.time * 6 + variant * 1.5,
+              !isLeft,
+            );
+          }
+        } else {
+          // Árvore amazônica em pixel art
+          ctx.fillStyle = "#143d1c";
+          ctx.fillRect(x - 1, y + 1, 14, 12);
+          ctx.fillStyle = "#256e31";
+          ctx.fillRect(x, y, 12, 10);
+          ctx.fillStyle = "#4ca84a";
+          ctx.fillRect(x + 2, y + 2, 6, 5);
+        }
+      }
+
+      function draw() {
+        const stage = getStageInfo(state.distance);
+
+        // 1. Fundo de água (alterna cores conforme a etapa)
+        ctx.fillStyle = stage.water1;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // Encontro das águas na etapa 2
+        if (state.distance >= 334 && state.distance < 667) {
+          ctx.fillStyle = stage.water2;
+          ctx.fillRect(LOGICAL_W / 2, 0, LOGICAL_W / 2, LOGICAL_H);
+        }
+
+        // Ondinhas rolando verticalmente
+        ctx.fillStyle = stage.foam;
+        ctx.globalAlpha = 0.25;
+        const offset = Math.floor(state.scrollY) % 32;
+        for (let y = offset - 32; y < LOGICAL_H; y += 32) {
+          for (let x = 42; x < LOGICAL_W - 42; x += 28) {
+            const shift = (Math.floor(y / 32) % 2) * 14;
+            ctx.fillRect(x + shift, y, 8, 2);
+            ctx.fillRect(x + shift + 4, y + 12, 5, 2);
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // 2. Margens e floresta
+        for (let y = 0; y < LOGICAL_H; y += 4) {
+          const b = getBankWidth(y);
+          // Areia / barranco
+          ctx.fillStyle = stage.sand;
+          ctx.fillRect(b.left - 4, y, 5, 4);
+          ctx.fillRect(LOGICAL_W - b.right - 1, y, 5, 4);
+          // Floresta
+          ctx.fillStyle = stage.bank;
+          ctx.fillRect(0, y, b.left - 4, 4);
+          ctx.fillRect(LOGICAL_W - b.right + 4, y, b.right, 4);
+        }
+
+        // Árvores e palafitas
+        for (const t of state.treesLeft) {
+          const b = getBankWidth(t.y);
+          drawSceneryItem(
+            Math.max(2, b.left - 24),
+            t.y,
+            t.kind,
+            true,
+            t.variant,
+          );
+        }
+        for (const t of state.treesRight) {
+          const b = getBankWidth(t.y);
+          drawSceneryItem(
+            Math.min(LOGICAL_W - 22, LOGICAL_W - b.right + 6),
+            t.y,
+            t.kind,
+            false,
+            t.variant,
+          );
+        }
+
+        // Linha de chegada próxima aos 1000m
+        if (state.distance > GOAL_DISTANCE - 60) {
+          const finishY = player.y - (GOAL_DISTANCE - state.distance) * 3.5;
+          if (finishY > -20 && finishY < LOGICAL_H) {
+            const b = getBankWidth(finishY);
+            for (let x = b.left; x < LOGICAL_W - b.right; x += 8) {
+              ctx.fillStyle = (x / 8) % 2 === 0 ? "#ffffff" : "#111111";
+              ctx.fillRect(x, finishY, 8, 6);
+              ctx.fillStyle = (x / 8) % 2 === 0 ? "#111111" : "#ffffff";
+              ctx.fillRect(x, finishY + 6, 8, 6);
+            }
+
+            // Grupo de ribeirinhos comemorando nas duas margens da chegada!
+            drawRibeirinho(b.left - 8, finishY - 4, 0, state.time * 10, false);
+            drawRibeirinho(
+              b.left - 16,
+              finishY + 6,
+              1,
+              state.time * 10 + 1,
+              false,
+            );
+            drawRibeirinho(
+              b.left - 7,
+              finishY + 12,
+              2,
+              state.time * 10 + 2,
+              false,
+            );
+
+            drawRibeirinho(
+              LOGICAL_W - b.right + 8,
+              finishY - 4,
+              1,
+              state.time * 10 + 0.5,
+              true,
+            );
+            drawRibeirinho(
+              LOGICAL_W - b.right + 16,
+              finishY + 6,
+              0,
+              state.time * 10 + 1.5,
+              true,
+            );
+            drawRibeirinho(
+              LOGICAL_W - b.right + 7,
+              finishY + 12,
+              2,
+              state.time * 10 + 2.5,
+              true,
+            );
+          }
+        }
+
+        // 3. Obstáculos e resíduos
+        for (const o of state.obstacles) {
+          if (o.type === "rock_gray")
+            ctx.drawImage(
+              SPR_ROCK_GRAY,
+              Math.round(o.x - 16),
+              Math.round(o.y - 12),
+            );
+          else if (o.type === "rock_dark")
+            ctx.drawImage(
+              SPR_ROCK_DARK,
+              Math.round(o.x - 16),
+              Math.round(o.y - 11),
+            );
+          else if (o.type === "log")
+            ctx.drawImage(SPR_LOG, Math.round(o.x - 22), Math.round(o.y - 6));
+          else if (o.type === "can1")
+            ctx.drawImage(SPR_CAN_1, Math.round(o.x - 16), Math.round(o.y - 9));
+          else if (o.type === "can2")
+            ctx.drawImage(SPR_CAN_2, Math.round(o.x - 16), Math.round(o.y - 7));
+          else if (o.type === "bag")
+            ctx.drawImage(SPR_BAG, Math.round(o.x - 16), Math.round(o.y - 12));
+          else if (o.type === "whirlpool") {
+            ctx.save();
+            ctx.translate(Math.round(o.x), Math.round(o.y));
+            ctx.strokeStyle = "#b8f0ff";
+            ctx.lineWidth = 2;
+            for (let r = 4; r <= 12; r += 4) {
+              ctx.beginPath();
+              ctx.arc(0, 0, r, o.angle + r, o.angle + r + Math.PI * 1.3);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        // 4. Bônus e boia checkpoint
+        for (const b of state.bonuses) {
+          const bob = Math.sin(state.time * 6) * 2;
+          if (b.type === "oar") {
+            ctx.drawImage(
+              SPR_OAR_GOLD,
+              Math.round(b.x - 14),
+              Math.round(b.y - 12 + bob),
+            );
+          } else {
+            ctx.drawImage(
+              SPR_BUOY,
+              Math.round(b.x - 14),
+              Math.round(b.y - 12 + bob),
+            );
+            // Ponto de interrogação brilhante acima da boia
+            ctx.fillStyle = "#ffd447";
+            ctx.font = "bold 10px monospace";
+            ctx.fillText("?", Math.round(b.x - 3), Math.round(b.y - 14 + bob));
+          }
+        }
+
+        // 5. Partículas de respingo
+        for (const p of state.particles) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
+        }
+
+        // 6. Canoa Rival
+        if (rival.y > -40 && rival.y < LOGICAL_H + 40) {
+          drawCanoe(
+            rival.x,
+            rival.y,
+            "#e67e22",
+            "#964b00",
+            player.paddleFrame,
+            false,
+          );
+        }
+
+        // 7. Canoa do Jogador (pisca durante invulnerabilidade)
+        if (
+          state.invulnTimer <= 0 ||
+          Math.floor(state.invulnTimer * 12) % 2 === 0
+        ) {
+          drawCanoe(
+            player.x,
+            player.y,
+            "#ffd447",
+            "#2e8b57",
+            player.paddleFrame,
+            true,
+          );
+        }
+      }
+
+      /* =========================================================================
+       12. GAME LOOP PRINCIPAL
+       ========================================================================= */
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        initScenery();
+        updateLivesHUD();
+        updateHUD();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      };
+    </script>
+  </body>
+</html>
